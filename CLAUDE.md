@@ -23,6 +23,7 @@ Claude Code のセッションを1画面で見張って操作する、ローカ�
 | `lib/commands.mjs` | 入力欄の「/」の候補（`supportedCommands()`） |
 | `lib/claudeConfig.mjs` | Claude Code 本体の設定を読むだけ（Chrome の既定・ask ルール） |
 | `lib/terminal.mjs` | 「ターミナルで開く」（Windows 専用） |
+| `lib/folderPicker.mjs` | 作業フォルダの「フォルダを選ぶ…」（Windows 専用）。PowerShell をスクリプトファイルなしの `-EncodedCommand` で起動し、エクスプローラー風の選択画面（IFileOpenDialog）を開く。開けないときはツリー形式（FolderBrowserDialog）で代わりに開く。最初に開くフォルダは環境変数 `CC_PICK_INITIAL` で渡し、コマンドの文字列に混ぜない。同時に開けるのは1つだけ |
 | `lib/todos.mjs`・`lib/uiSessions.mjs` | Todo と、画面から始めた会話の記録 |
 | `public/app.js` | 画面のすべて（1ファイル。タブごとに `// ---- 見出し ----` で区切ってある） |
 

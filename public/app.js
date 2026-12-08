@@ -352,7 +352,14 @@ function renderPanelRun(it, { sessionOnly = false, newOnly = false } = {}) {
     </div>
     ${l.chatId ? `<div class="warn">このセッションはダッシュボードで実行中です。続きからの指示は、その会話に追加で送ります。</div>` : ""}
     ${recent ? `<div class="warn">このセッションは${agoShort(l.lastTs)}まで動いていました。ターミナルで開いたままなら、閉じてから「続きから」を使ってください（同時に使うと記録が壊れるおそれがあります）。</div>` : ""}
-    <label class="run-cwd">作業フォルダ <input id="runCwd" list="cwdList" spellcheck="false"></label>
+    <div class="run-cwd">
+      <label for="runCwd">作業フォルダ</label>
+      <input id="runCwd" list="cwdList" spellcheck="false">
+      <select id="runCwdRecent" title="最近使ったフォルダから選ぶ"><option value="">最近のフォルダ</option>${cwdState.list
+        .map((c) => `<option value="${esc(c)}">${esc(c)}</option>`)
+        .join("")}</select>
+      <button class="btn small" id="runCwdPick" type="button" title="エクスプローラーの画面でフォルダを選ぶ">フォルダを選ぶ…</button>
+    </div>
     <textarea id="runText" rows="3" data-suggest="${esc(newOnly ? "" : l.suggestion || "")}" placeholder="${esc(!newOnly && l.suggestion ? suggestHint(l.suggestion) : `指示を入力（${sendHint()}でサーバーで実行）`)}"></textarea>
     <div class="run-actions">
       <select id="runMode" title="確認方法">${modeOptions("")}</select>
@@ -369,9 +376,30 @@ function renderPanelRun(it, { sessionOnly = false, newOnly = false } = {}) {
     // 続きからはそのセッションの作業フォルダでしか再開できない
     $("runCwd").value = resume ? l.cwd || "" : it.projectCwd || cwdState.def || "";
     $("runCwd").readOnly = resume;
+    $("runCwdRecent").disabled = resume;
+    $("runCwdPick").disabled = resume;
   };
   syncCwd();
   for (const r of $("panelRun").querySelectorAll('input[name="runTarget"]')) r.addEventListener("change", syncCwd);
+  // 作業フォルダの選び方: 自由入力・最近のフォルダ・エクスプローラーの画面
+  $("runCwdRecent").addEventListener("change", (e) => {
+    if (e.target.value) $("runCwd").value = e.target.value;
+    e.target.value = ""; // 同じフォルダをもう一度選べるよう、見出しに戻す
+  });
+  $("runCwdPick").addEventListener("click", async () => {
+    const btn = $("runCwdPick");
+    btn.disabled = true;
+    btn.textContent = "選択中…";
+    try {
+      const { path } = await post("/api/pick-folder", { initial: $("runCwd").value.trim() });
+      if (path) $("runCwd").value = path;
+    } catch (err) {
+      $("runResult").textContent = `フォルダを選べませんでした: ${err.message}`;
+    } finally {
+      btn.textContent = "フォルダを選ぶ…";
+      btn.disabled = $("runCwd").readOnly;
+    }
+  });
   $("runServer").addEventListener("click", () => runFromPanel(it));
   $("runTerminal").addEventListener("click", () => terminalFromPanel(it));
   $("runText").addEventListener("keydown", (e) => acceptSuggestion(e) || handleSendKey(e, () => runFromPanel(it)));

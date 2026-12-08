@@ -320,6 +320,12 @@ mark { background: #ffe27a; color: #1d1d1b; border-radius: 2px; }
   padding: 4px 8px; border-radius: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12px;
 }
 #runCwd[readonly] { opacity: 0.7; }
+#runCwdRecent {
+  max-width: 11em; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  padding: 4px 6px; border-radius: 6px; font-size: 12px;
+}
+#runCwdRecent:disabled, #runCwdPick:disabled { opacity: 0.5; }
+#runCwdPick { white-space: nowrap; }
 #runText {
   width: 100%; resize: vertical; border: 1px solid var(--border); background: var(--surface); color: var(--text);
   padding: 8px 10px; border-radius: 6px; font: inherit;

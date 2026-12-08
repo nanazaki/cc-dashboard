@@ -16,6 +16,7 @@ import { claudeChromeDefault, claudeAskRules } from "./lib/claudeConfig.mjs";
 import { DEFAULT_STOP_CMDS } from "./lib/autoAllow.mjs";
 import { getCommands } from "./lib/commands.mjs";
 import { openTerminal } from "./lib/terminal.mjs";
+import { pickFolder } from "./lib/folderPicker.mjs";
 import * as chat from "./lib/chat.mjs";
 import { getUsage } from "./lib/usage.mjs";
 import { listTodos, saveTodo, deleteTodo, setDone } from "./lib/todos.mjs";
@@ -196,6 +197,11 @@ async function handleApi(req, res, url) {
     if (!target) return json(res, 400, { error: "セッションが見つかりません" });
     await openTerminal(target);
     return json(res, 200, { ok: true });
+  }
+  // 作業フォルダをエクスプローラーの画面で選ぶ(キャンセルなら path: null)
+  if (req.method === "POST" && url.pathname === "/api/pick-folder") {
+    const b = await readJson(req);
+    return json(res, 200, { path: await pickFolder({ initial: b.initial }) });
   }
   if (req.method === "GET" && url.pathname === "/api/todos") return json(res, 200, await listTodos());
   if (req.method === "POST" && url.pathname === "/api/todos/save") return json(res, 200, { item: await saveTodo(await readJson(req)) });
