@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cc-dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">cc-dashboard</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="board">案件ボード</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="history">履歴</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="work">作業履歴</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="changes">変更履歴</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="todo">Todo<span class="badge" id="todoBadge" hidden></span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="settings">設定</button>
+    </nav>
+    <button id="newSession" class="btn primary small">＋ 新しいセッション</button>
+    <button class="usage" id="usage" title="押すと更新"></button>
+    <button class="btn small" id="settingsBtn" title="設定">設定</button>
+    <div class="status" id="status"></div>
+  </header>
+
+  <main id="board">
+    <div class="toolbar">
+      <div class="chips" id="typeChips"></div>
+      <select id="projectSelect" aria-label="プロジェクト"></select>
+      <input id="search" type="search" placeholder="名前・説明・本文を検索" aria-label="検索">
+      <label class="toggle"><input type="checkbox" id="groupToggle" checked> セッションでまとめる</label>
+      <label class="toggle">まとめ方
+        <select id="groupBySelect" aria-label="まとめ方">
+          <option value="state">状態順</option>
+          <option value="cwd">作業フォルダ</option>
+          <option value="branch">ブランチ</option>
+          <option value="label">ラベル</option>
+        </select>
+      </label>
+      <label class="toggle">列
+        <select id="colSelect" aria-label="列数">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+      <button id="reload" class="btn">再読込</button>
+    </div>
+    <div class="row2">
+      <div class="chips live-row" id="liveChips"></div>
+      <button id="hiddenBtn" class="btn" hidden title="閉じたセッション・自動で隠したセッションを表示">非表示 <span id="hiddenCount"></span></button>
+    </div>
+    <p class="summary" id="summary"></p>
+    <div id="grid"></div>
+  </main>
+
+  <main id="history" class="hist" hidden>
+    <section class="hist-list">
+      <input id="hq" type="search" placeholder="会話を全文検索（スペース区切りでAND）" aria-label="履歴検索">
+      <p class="summary" id="hsummary"></p>
+      <div id="hitems"></div>
+    </section>
+    <section class="hist-detail" id="hdetail">
+      <p class="empty">左のリストからセッションを選んでください</p>
+    </section>
+  </main>
+
+  <main id="work" hidden>
+    <div class="toolbar">
+      <button class="btn" id="workPrev" title="前の作業日">◀</button>
+      <select id="workDay" aria-label="日付"></select>
+      <button class="btn" id="workNext" title="次の作業日">▶</button>
+      <span class="hint" id="workNote"></span>
+    </div>
+    <div class="work-sum" id="workSum"></div>
+    <section class="work-block">
+      <h3>時間帯</h3>
+      <div class="timeline" id="timeline"></div>
+    </section>
+    <section class="work-block">
+      <h3>セッション別</h3>
+      <div id="workTable"></div>
+    </section>
+  </main>
+
+  <main id="changes" hidden>
+    <div class="toolbar">
+      <label class="toggle">期間
+        <select id="chDays">
+          <option value="1">1日</option>
+          <option value="7" selected>7日</option>
+          <option value="30">30日</option>
+          <option value="0">すべて</option>
+        </select>
+      </label>
+      <label class="toggle">種類
+        <select id="chKind">
+          <option value="">すべて</option>
+          <option value="edit">ファイル編集</option>
+          <option value="cmd">コマンド</option>
+          <option value="mcp">MCP（書き込み系）</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="chSetting"> ⚠ 設定にかかわるものだけ</label>
+      <input id="chQ" type="search" placeholder="ファイル名・コマンド・セッション名で絞り込み（スペース区切りでAND）" aria-label="変更履歴の絞り込み">
+      <label class="toggle">表示
+        <select id="chView">
+          <option value="list">一覧</option>
+          <option value="files">ファイル別</option>
+        </select>
+      </label>
+      <button class="btn" id="chReload">再読込</button>
+    </div>
+    <p class="summary" id="chSummary"></p>
+    <div id="chBody"></div>
+  </main>
+
+  <main id="todo" hidden>
+    <div class="toolbar">
+      <button class="btn" id="calPrev" title="前の月">◀</button>
+      <strong id="calTitle"></strong>
+      <button class="btn" id="calNext" title="次の月">▶</button>
+      <button class="btn" id="calToday">今月</button>
+      <span class="hint">○ まだ　✓ 済み　! 予定日を過ぎてまだ</span>
+      <button class="btn primary" id="todoAdd">＋ 追加</button>
+    </div>
+    <section class="work-block">
+      <h3 id="todayTitle">今日やること</h3>
+      <div id="todayList"></div>
+    </section>
+    <div class="cal" id="cal"></div>
+  </main>
+
+  <dialog id="todoDialog" class="dlg">
+    <form id="todoForm" method="dialog">
+      <h3 id="todoDlgTitle">予定を追加</h3>
+      <label>作業名<input name="todoTitle" required maxlength="200"></label>
+      <label>種類
+        <select name="kind">
+          <option value="once">1回だけ</option>
+          <option value="daily">毎日</option>
+          <option value="weekly">毎週</option>
+          <option value="monthly">毎月</option>
+        </select>
+      </label>
+      <div class="k-once"><label>日付<input type="date" name="date"></label></div>
+      <div class="k-daily"><label class="inline"><input type="checkbox" name="weekdaysOnly"> 平日のみ</label></div>
+      <div class="k-weekly"><span class="lbl">曜日</span>
+        <div class="wd">
+          <label class="inline"><input type="checkbox" name="wd" value="1">月</label>
+          <label class="inline"><input type="checkbox" name="wd" value="2">火</label>
+          <label class="inline"><input type="checkbox" name="wd" value="3">水</label>
+          <label class="inline"><input type="checkbox" name="wd" value="4">木</label>
+          <label class="inline"><input type="checkbox" name="wd" value="5">金</label>
+          <label class="inline"><input type="checkbox" name="wd" value="6">土</label>
+          <label class="inline"><input type="checkbox" name="wd" value="0">日</label>
+        </div>
+      </div>
+      <div class="k-monthly"><label>日にち<input type="number" name="dayOfMonth" min="1" max="31"></label>
+        <span class="sub">月末より大きい日は月末日に表示します</span></div>
+      <div class="k-repeat"><label>開始日（任意）<input type="date" name="startDate"></label></div>
+      <label>メモ（「新しいセッションで開始」で指示欄に入る内容）<textarea name="note" rows="4" maxlength="4000"></textarea></label>
+      <p class="form-error" id="todoError"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn deny" id="todoDelete">削除</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="todoCancel">キャンセル</button>
+        <button type="submit" class="btn primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <main id="settings" class="settings-page" hidden>
+    <form id="settingsForm">
+      <section class="set-sec">
+        <h3>表示</h3>
+        <label>送信キー
+          <select id="setSendKey"></select>
+        </label>
+        <p class="sub">案件ボードの返信欄と、右パネルの指示欄に効きます。</p>
+        <label class="inline"><input type="checkbox" id="setAnimate"> 案件ボードのカードが並び替わるとき、動きで見せる</label>
+        <label class="inline"><input type="checkbox" id="setWide"> 案件ボードを画面の横幅いっぱいに使う</label>
+        <label>案件ボードで、使っていないセッションを自動で非表示にする日数
+          <input type="number" id="setAutoHide" min="0" max="365">
+        </label>
+        <p class="sub">0 なら自動では隠しません。隠したものは、ボード上部の「非表示」ボタンから見られます。</p>
+        <label>コンテキストが大きいセッションに注意を出す目安（トークン）
+          <input type="number" id="setCtxWarn" min="0" max="2000000" step="10000">
+        </label>
+        <p class="sub">これを超えたカードに「コンテキスト大」を出します。休止中なら、再開時にまとめて読み直すので「再開すると大きく消費」と出します。0 なら出しません。</p>
+      </section>
+
+      <section class="set-sec">
+        <h3>サーバーで動かす Claude</h3>
+        <p class="sub">変えた設定は、次に始める会話（続きから再開する会話を含む）から効きます。</p>
+        <label>確認方法（既定）
+          <select id="setMode"></select>
+        </label>
+        <p class="sub">案件カードやパネルで個別に選んだ場合は、そちらが優先されます。すべて無確認にするモードは安全のため選べません。</p>
+        <label>「ファイル編集は確認しない」のときの扱い
+          <select id="setEditRule"></select>
+        </label>
+        <p class="sub" id="setEditNote"></p>
+        <label>Claude in Chrome を使う
+          <select id="setChromeMode"></select>
+        </label>
+        <p class="sub" id="setChromeNote"></p>
+      </section>
+
+      <section class="set-sec">
+        <h3>「すべて許可」モードの範囲</h3>
+        <p class="sub">確認方法を「すべて許可（安全な範囲で自動）」にした会話で使います。範囲の外の操作や、本体の「必ず確認」ルール（git commit・push・rm など）に当たる操作では、今まで通り止まって確認を出します。変えた設定は、動いている会話にもすぐ効きます。</p>
+        <label class="inline"><input type="checkbox" id="setAutoCwd"> その会話の作業フォルダの中は、ファイル編集を自動で許可</label>
+        <label class="inline"><input type="checkbox" id="setAutoGit"> Git で管理しているフォルダ（.git があるフォルダ）の中も自動で許可</label>
+        <label>ほかに自動で許可するフォルダ（1行に1つ・C:\… の形で）
+          <textarea id="setAutoDirs" rows="3" spellcheck="false"></textarea>
+        </label>
+        <label>止めるコマンド（1行に1つ。OS・ネットワークの設定にかかわるもの）
+          <textarea id="setStopCmds" rows="8" spellcheck="false"></textarea>
+        </label>
+        <p class="sub">空白を含まないものはコマンドの語として、空白や \ を含むものは文字列として含まれていたら止めます。.git・.claude・.ssh などのフォルダの中は、範囲の中でも止めます。コマンドの文字列で判断するだけなので、完全な安全装置ではありません。</p>
+        <div><button type="button" class="btn small" id="setStopReset">止めるコマンドを初期の一覧に戻す</button></div>
+      </section>
+
+      <section class="set-sec">
+        <h3>サーバー</h3>
+        <label>ポート
+          <select id="setPortMode">
+            <option value="random">起動ごとに変える</option>
+            <option value="fixed">固定する</option>
+          </select>
+        </label>
+        <label>固定するポート番号<input type="number" id="setPort" min="1024" max="65535"></label>
+        <p class="sub">次にサーバーを起動したときから効きます。固定すると、Chrome 拡張のサイト許可が起動し直しても引き継がれます。番号が使用中のときは、空いている番号で起動します。</p>
+      </section>
+
+      <div class="set-actions">
+        <p class="form-error" id="setError"></p>
+        <span class="sub" id="setSaved"></span>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="setCancel">変更を取り消す</button>
+        <button type="submit" class="btn primary">保存</button>
+      </div>
+    </form>
+  </main>
+
+  <datalist id="cwdList"></datalist>
+  <datalist id="labelList"></datalist>
+
+  <aside class="panel" id="panel" hidden>
+    <div class="panel-head">
+      <div>
+        <div class="panel-meta" id="panelMeta"></div>
+        <h2 id="panelTitle"></h2>
+        <p class="panel-desc" id="panelDesc"></p>
+        <div id="panelLive"></div>
+      </div>
+      <button class="btn" id="panelClose" aria-label="閉じる">閉じる</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+    <div class="panel-run" id="panelRun"></div>
+  </aside>
+
+
+  <script src="app.js"></script>
+</body>
+</html>
